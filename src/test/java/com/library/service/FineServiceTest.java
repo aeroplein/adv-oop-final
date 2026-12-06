@@ -20,6 +20,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class FineServiceTest {
+    @Test
+    void rejectsNegativeDailyRates() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new StudentMemberFineStrategy(new BigDecimal("-1")));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FacultyMemberFineStrategy(new BigDecimal("-1")));
+    }
+
     private final FineService fines = new FineService(
             new StudentMemberFineStrategy(new BigDecimal("2.50")),
             new FacultyMemberFineStrategy(new BigDecimal("1.00")));
