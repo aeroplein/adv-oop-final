@@ -31,6 +31,10 @@ class LibraryServiceTest {
     void rejectsRegistrationWithoutAValidId() {
         assertThrows(RegistrationException.class,
                 () -> library.registerMember(new Member(" ", "Ayşe", MemberType.STUDENT)));
+    }
+
+    @Test
+    void rejectsAnItemWithoutAValidId() {
         assertThrows(RegistrationException.class,
                 () -> library.addItem(new Dvd("", "Film", ItemStatus.AVAILABLE, false)));
     }
@@ -61,24 +65,48 @@ class LibraryServiceTest {
     }
 
     @Test
-    void chargesAndAcceptsFullPaymentForLateReturn() {
-        registerStudentAndDvd();
-        library.borrow("D1", "S1", start);
-        Fine fine = library.returnItem("D1", "S1", start.plusDays(9)).orElseThrow();
+    void createsAnUnpaidFineForALateStudentReturn() {
+        Fine fine = returnStudentDvdLate();
         assertEquals(new BigDecimal("5.00"), fine.amount());
         assertEquals("S1", fine.memberId());
         assertFalse(fine.paid());
+    }
+
+    @Test
+    void acceptsFullPaymentEvenWithADifferentDecimalScale() {
+        Fine fine = returnStudentDvdLate();
         assertTrue(library.payFine(fine.loanId(), new BigDecimal("5")).paid());
+    }
+
+    @Test
+    void refusesPaymentForAnAlreadyPaidFine() {
+        Fine fine = returnStudentDvdLate();
+        library.payFine(fine.loanId(), fine.amount());
         assertThrows(FinePaymentException.class, () -> library.payFine(fine.loanId(), fine.amount()));
     }
 
     @Test
+    void appliesTheFacultyRateWhenReturningThroughTheLibrary() {
+        library.registerMember(new Member("F1", "Deniz", MemberType.FACULTY));
+        library.addItem(new Dvd("D1", "Planet Earth", ItemStatus.AVAILABLE, false));
+        library.borrow("D1", "F1", start);
+
+        Fine fine = library.returnItem("D1", "F1", start.plusDays(9)).orElseThrow();
+
+        assertEquals(new BigDecimal("2.00"), fine.amount());
+    }
+
+    @Test
     void rejectsWrongPaymentAmountAndStillAllowsFullPayment() {
-        registerStudentAndDvd();
-        library.borrow("D1", "S1", start);
-        Fine fine = library.returnItem("D1", "S1", start.plusDays(9)).orElseThrow();
+        Fine fine = returnStudentDvdLate();
         assertThrows(FinePaymentException.class, () -> library.payFine(fine.loanId(), BigDecimal.ONE));
         assertTrue(library.payFine(fine.loanId(), fine.amount()).paid());
+    }
+
+    private Fine returnStudentDvdLate() {
+        registerStudentAndDvd();
+        library.borrow("D1", "S1", start);
+        return library.returnItem("D1", "S1", start.plusDays(9)).orElseThrow();
     }
 
     @Test
@@ -94,7 +122,7 @@ class LibraryServiceTest {
     void invalidReturnLeavesLoanOpenAndItemBorrowed() {
         registerStudentAndDvd();
         library.borrow("D1", "S1", start);
-        assertThrows(IllegalArgumentException.class, () -> library.returnItem("D1", "S1", start.minusDays(1)));
+        assertThrows(InvalidLoanDateException.class, () -> library.returnItem("D1", "S1", start.minusDays(1)));
         assertEquals(1, loans.countActiveByMemberId("S1"));
         assertEquals(ItemStatus.BORROWED, items.findById("D1").orElseThrow().status());
     }
@@ -131,5 +159,48 @@ class LibraryServiceTest {
         }
         assertThrows(BorrowLimitExceededException.class, () -> library.borrow("D6", "F1", start));
         assertEquals(5, loans.countActiveByMemberId("F1"));
+    }
+
+    @Test
+    void rejectsBorrowingWithoutADateBeforeChangingState() {
+        registerStudentAndDvd();
+        assertThrows(InvalidLoanDateException.class, () -> library.borrow("D1", "S1", null));
+        assertEquals(0, loans.countActiveByMemberId("S1"));
+        assertEquals(ItemStatus.AVAILABLE, items.findById("D1").orElseThrow().status());
+    }
+
+    @Test
+    void rejectsBorrowingWhenTheDueDateWouldOverflow() {
+        registerStudentAndDvd();
+        assertThrows(InvalidLoanDateException.class,
+                () -> library.borrow("D1", "S1", LocalDate.MAX));
+    }
+
+    @Test
+    void rejectsReturningWithoutADateAndLeavesTheLoanOpen() {
+        registerStudentAndDvd();
+        library.borrow("D1", "S1", start);
+        assertThrows(InvalidLoanDateException.class, () -> library.returnItem("D1", "S1", null));
+        assertEquals(1, loans.countActiveByMemberId("S1"));
+    }
+
+    @Test
+    void reportsAnUnknownItemWhenReturning() {
+        registerStudentAndDvd();
+        assertThrows(ItemNotFoundException.class, () -> library.returnItem("missing", "S1", start));
+    }
+
+    @Test
+    void leavesLoanOpenWhenFineCalculationFails() {
+        var invalidFineService = new FineService(days -> BigDecimal.valueOf(-1),
+                new FacultyMemberFineStrategy(BigDecimal.ONE));
+        var libraryWithInvalidPolicy = new LibraryService(items, members, loans, invalidFineService);
+        registerStudentAndDvd();
+        libraryWithInvalidPolicy.borrow("D1", "S1", start);
+
+        assertThrows(FineCalculationException.class,
+                () -> libraryWithInvalidPolicy.returnItem("D1", "S1", start.plusDays(9)));
+        assertEquals(1, loans.countActiveByMemberId("S1"));
+        assertEquals(ItemStatus.BORROWED, items.findById("D1").orElseThrow().status());
     }
 }

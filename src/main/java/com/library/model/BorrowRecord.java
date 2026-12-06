@@ -3,20 +3,22 @@ package com.library.model;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
+import com.library.exception.InvalidLoanDateException;
 
 public record BorrowRecord(String itemId, String memberId, LocalDate borrowedOn, LocalDate dueOn,
                            Optional<LocalDate> returnedOn) {
     public BorrowRecord {
         Objects.requireNonNull(itemId, "itemId");
         Objects.requireNonNull(memberId, "memberId");
-        Objects.requireNonNull(borrowedOn, "borrowedOn");
-        Objects.requireNonNull(dueOn, "dueOn");
+        if (borrowedOn == null || dueOn == null) {
+            throw new InvalidLoanDateException("Borrowing date and due date are required");
+        }
         Objects.requireNonNull(returnedOn, "returnedOn");
         if (dueOn.isBefore(borrowedOn)) {
-            throw new IllegalArgumentException("Due date cannot precede the borrowing date");
+            throw new InvalidLoanDateException("Due date cannot precede the borrowing date");
         }
         if (returnedOn.isPresent() && returnedOn.get().isBefore(borrowedOn)) {
-            throw new IllegalArgumentException("Return date cannot precede the borrowing date");
+            throw new InvalidLoanDateException("Return date cannot precede the borrowing date");
         }
     }
 
@@ -29,8 +31,11 @@ public record BorrowRecord(String itemId, String memberId, LocalDate borrowedOn,
     }
 
     public BorrowRecord withReturnDate(LocalDate returnDate) {
+        if (returnDate == null) {
+            throw new InvalidLoanDateException("Return date is required");
+        }
         if (!isActive()) {
-            throw new IllegalStateException("Loan has already been returned");
+            throw new InvalidLoanDateException("Loan has already been returned");
         }
         return new BorrowRecord(itemId, memberId, borrowedOn, dueOn, Optional.of(returnDate));
     }

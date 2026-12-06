@@ -1,5 +1,7 @@
 package com.library.strategy;
 
+import com.library.exception.FineCalculationException;
+
 import java.math.BigDecimal;
 import java.util.Objects;
 
@@ -15,6 +17,9 @@ public final class StudentMemberFineStrategy implements FineStrategy {
 
     @Override
     public BigDecimal calculate(long overdueDays) {
+        if (overdueDays < 0) {
+            throw new FineCalculationException("Overdue days must be nonnegative");
+        }
         return dailyRate.multiply(BigDecimal.valueOf(overdueDays));
     }
 }

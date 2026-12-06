@@ -1,6 +1,7 @@
 package com.library.model;
 
 import org.junit.jupiter.api.Test;
+import com.library.exception.InvalidLoanDateException;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -27,14 +28,26 @@ class BorrowRecordTest {
     }
 
     @Test
+    void rejectsDueDateBeforeBorrowing() {
+        assertThrows(InvalidLoanDateException.class,
+                () -> new BorrowRecord("B1", "M1", borrowedOn, borrowedOn.minusDays(1)));
+    }
+
+    @Test
+    void rejectsMissingDueDate() {
+        assertThrows(InvalidLoanDateException.class,
+                () -> new BorrowRecord("B1", "M1", borrowedOn, null));
+    }
+
+    @Test
     void rejectsReturnBeforeBorrowing() {
-        assertThrows(IllegalArgumentException.class, () -> loan.withReturnDate(borrowedOn.minusDays(1)));
+        assertThrows(InvalidLoanDateException.class, () -> loan.withReturnDate(borrowedOn.minusDays(1)));
     }
 
     @Test
     void rejectsReturningAnAlreadyReturnedLoan() {
         BorrowRecord returnedLoan = loan.withReturnDate(dueOn);
 
-        assertThrows(IllegalStateException.class, () -> returnedLoan.withReturnDate(dueOn.plusDays(1)));
+        assertThrows(InvalidLoanDateException.class, () -> returnedLoan.withReturnDate(dueOn.plusDays(1)));
     }
 }

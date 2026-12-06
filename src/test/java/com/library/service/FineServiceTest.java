@@ -21,6 +21,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class FineServiceTest {
     @Test
+    void rejectsNegativeResultFromCustomFineStrategy() {
+        FineService invalid = new FineService(days -> BigDecimal.valueOf(-1), days -> BigDecimal.ZERO);
+        var returned = studentLoan.withReturnDate(start.plusDays(9));
+
+        assertThrows(FineCalculationException.class, () -> invalid.calculate(returned, student));
+    }
+
+    @Test
     void rejectsNegativeDailyRates() {
         assertThrows(IllegalArgumentException.class,
                 () -> new StudentMemberFineStrategy(new BigDecimal("-1")));

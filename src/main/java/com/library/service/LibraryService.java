@@ -1,6 +1,5 @@
 package com.library.service;
 
-import com.library.exception.BorrowRecordNotFoundException;
 import com.library.exception.FinePaymentException;
 import com.library.exception.MemberNotFoundException;
 import com.library.exception.RegistrationException;
@@ -23,7 +22,6 @@ import java.util.Optional;
 public final class LibraryService {
     private final ItemRepository items;
     private final MemberRepository members;
-    private final BorrowRecordRepository loans;
     private final BorrowingService borrowing;
     private final FineService fineService;
     private final Map<String, Fine> fines = new HashMap<>();
@@ -33,7 +31,6 @@ public final class LibraryService {
         this.borrowing = new BorrowingService(items, members, loans);
         this.items = items;
         this.members = members;
-        this.loans = loans;
         this.fineService = Objects.requireNonNull(fineService, "fineService");
     }
 
@@ -62,20 +59,16 @@ public final class LibraryService {
     }
 
     public Optional<Fine> returnItem(String itemId, String memberId, LocalDate returnedOn) {
-        String loanId = loans.findActiveLoanId(itemId, memberId)
-                .orElseThrow(() -> new BorrowRecordNotFoundException(itemId, memberId));
-        BorrowRecord returned = loans.findById(loanId)
-                .orElseThrow(() -> new BorrowRecordNotFoundException(itemId, memberId))
-                .withReturnDate(returnedOn);
+        BorrowingService.PreparedReturn prepared = borrowing.prepareReturn(itemId, memberId, returnedOn);
         Member member = members.findById(memberId).orElseThrow(() -> new MemberNotFoundException(memberId));
-        BigDecimal amount = fineService.calculate(returned, member);
+        BigDecimal amount = fineService.calculate(prepared.record(), member);
 
-        borrowing.returnItem(itemId, memberId, returnedOn);
+        borrowing.completeReturn(prepared);
         if (amount.signum() <= 0) {
             return Optional.empty();
         }
-        Fine fine = new Fine(loanId, memberId, amount, false);
-        fines.put(loanId, fine);
+        Fine fine = new Fine(prepared.loanId(), memberId, amount, false);
+        fines.put(fine.loanId(), fine);
         return Optional.of(fine);
     }
 

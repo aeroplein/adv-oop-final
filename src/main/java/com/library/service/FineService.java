@@ -28,6 +28,13 @@ public final class FineService {
         LocalDate returnedOn = record.returnedOn()
                 .orElseThrow(() -> new FineCalculationException("Item has not been returned: " + record.itemId()));
         long overdueDays = ChronoUnit.DAYS.between(record.dueOn(), returnedOn);
-        return overdueDays > 0 ? strategies.get(member.type()).calculate(overdueDays) : BigDecimal.ZERO;
+        if (overdueDays <= 0) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal fine = strategies.get(member.type()).calculate(overdueDays);
+        if (fine == null || fine.signum() < 0) {
+            throw new FineCalculationException("Fine strategy must return a nonnegative amount");
+        }
+        return fine;
     }
 }
