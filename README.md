@@ -28,8 +28,10 @@ An on-time return yields an empty `Optional<Fine>`. A late return produces an un
 
 1. Run `LibraryServiceTest` and open `createsAnUnpaidFineForALateStudentReturn`.
 2. Follow `borrow` to `BorrowingService`. Show how the member limit and the DVD's 7-day period determine whether a loan can be created and when it is due.
-3. Follow `returnItem` to `FineService.calculate`. A return on day 9 produces 2 overdue days and a student fine of 5.00 in the test.
+3. Follow `returnItem` to `FineService.calculate`. A return on day 9 produces 2 overdue days and a student fine of 5.00 in the test. The equivalent faculty test expects 2.00.
 4. Open `acceptsFullPaymentEvenWithADifferentDecimalScale` and `refusesPaymentForAnAlreadyPaidFine`. Show how `payFine` marks the fine paid and why a second payment throws `FinePaymentException`.
 5. Open `leavesLoanOpenWhenFineCalculationFails` and explain why the return is saved only after the calculation succeeds.
 
-The updated Word report is [FINAL_REPORT_SUBMISSION.docx](FINAL_REPORT_SUBMISSION.docx).
+The full suite has 90 JUnit test cases, including the individual inputs in parameterized tests. Invalid inputs and rejected domain operations use subclasses of LibraryException. A valid search with no matches returns an empty list.
+
+The final Word report is [FINAL_REPORT_SUBMISSION.docx](FINAL_REPORT_SUBMISSION.docx).

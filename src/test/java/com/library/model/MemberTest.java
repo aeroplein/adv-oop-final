@@ -1,5 +1,6 @@
 package com.library.model;
 
+import com.library.exception.InvalidLibraryInputException;
 import com.library.model.enums.MemberType;
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +26,6 @@ class MemberTest {
 
     @Test
     void memberRequiresATypeToDetermineTheBorrowLimit() {
-        assertThrows(NullPointerException.class, () -> new Member("M1", "Can", null));
+        assertThrows(InvalidLibraryInputException.class, () -> new Member("M1", "Can", null));
     }
 }

@@ -29,10 +29,14 @@ class FineServiceTest {
     }
 
     @Test
-    void rejectsNegativeDailyRates() {
-        assertThrows(IllegalArgumentException.class,
+    void rejectsNegativeStudentDailyRate() {
+        assertThrows(FineCalculationException.class,
                 () -> new StudentMemberFineStrategy(new BigDecimal("-1")));
-        assertThrows(IllegalArgumentException.class,
+    }
+
+    @Test
+    void rejectsNegativeFacultyDailyRate() {
+        assertThrows(FineCalculationException.class,
                 () -> new FacultyMemberFineStrategy(new BigDecimal("-1")));
     }
 
@@ -84,5 +88,33 @@ class FineServiceTest {
         var returned = studentLoan.withReturnDate(start.plusDays(9));
 
         assertThrows(FineCalculationException.class, () -> fines.calculate(returned, other));
+    }
+
+    @Test
+    void rejectsAMissingStudentStrategy() {
+        assertThrows(FineCalculationException.class, () -> new FineService(null, days -> BigDecimal.ZERO));
+    }
+
+    @Test
+    void rejectsAMissingFacultyStrategy() {
+        assertThrows(FineCalculationException.class, () -> new FineService(days -> BigDecimal.ZERO, null));
+    }
+
+    @Test
+    void rejectsCalculationWithoutALoan() {
+        assertThrows(FineCalculationException.class, () -> fines.calculate(null, student));
+    }
+
+    @Test
+    void rejectsCalculationWithoutAMember() {
+        assertThrows(FineCalculationException.class, () -> fines.calculate(studentLoan, null));
+    }
+
+    @Test
+    void rejectsAMissingResultFromCustomFineStrategy() {
+        FineService invalid = new FineService(days -> null, days -> BigDecimal.ZERO);
+        var returned = studentLoan.withReturnDate(start.plusDays(9));
+
+        assertThrows(FineCalculationException.class, () -> invalid.calculate(returned, student));
     }
 }

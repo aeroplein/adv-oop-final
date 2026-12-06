@@ -1,19 +1,20 @@
 package com.library.model;
 
-import java.time.LocalDate;
-import java.util.Objects;
-import java.util.Optional;
 import com.library.exception.InvalidLoanDateException;
+import com.library.validation.LibraryInput;
+
+import java.time.LocalDate;
+import java.util.Optional;
 
 public record BorrowRecord(String itemId, String memberId, LocalDate borrowedOn, LocalDate dueOn,
                            Optional<LocalDate> returnedOn) {
     public BorrowRecord {
-        Objects.requireNonNull(itemId, "itemId");
-        Objects.requireNonNull(memberId, "memberId");
+        LibraryInput.requireText(itemId, "item ID");
+        LibraryInput.requireText(memberId, "member ID");
         if (borrowedOn == null || dueOn == null) {
             throw new InvalidLoanDateException("Borrowing date and due date are required");
         }
-        Objects.requireNonNull(returnedOn, "returnedOn");
+        LibraryInput.requirePresent(returnedOn, "returnedOn");
         if (dueOn.isBefore(borrowedOn)) {
             throw new InvalidLoanDateException("Due date cannot precede the borrowing date");
         }

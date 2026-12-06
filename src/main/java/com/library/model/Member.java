@@ -1,14 +1,13 @@
 package com.library.model;
 
 import com.library.model.enums.MemberType;
-
-import java.util.Objects;
+import com.library.validation.LibraryInput;
 
 public record Member(String id, String name, MemberType type) {
     public Member {
-        Objects.requireNonNull(id, "id");
-        Objects.requireNonNull(name, "name");
-        Objects.requireNonNull(type, "type");
+        LibraryInput.requirePresent(id, "id");
+        LibraryInput.requirePresent(name, "name");
+        LibraryInput.requirePresent(type, "type");
     }
 
     public int getBorrowLimit() {

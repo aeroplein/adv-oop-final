@@ -203,4 +203,44 @@ class LibraryServiceTest {
         assertEquals(1, loans.countActiveByMemberId("S1"));
         assertEquals(ItemStatus.BORROWED, items.findById("D1").orElseThrow().status());
     }
+
+    @Test
+    void rejectsNewItemsThatAreNotAvailable() {
+        var dvd = new Dvd("D1", "Planet Earth", ItemStatus.BORROWED, false);
+
+        assertThrows(RegistrationException.class, () -> library.addItem(dvd));
+        assertTrue(items.findById("D1").isEmpty());
+    }
+
+    @Test
+    void rejectsAMissingItemDuringRegistration() {
+        assertThrows(RegistrationException.class, () -> library.addItem(null));
+    }
+
+    @Test
+    void rejectsAMissingMemberDuringRegistration() {
+        assertThrows(RegistrationException.class, () -> library.registerMember(null));
+    }
+
+    @Test
+    void rejectsPaymentWithoutAnAmount() {
+        Fine fine = returnStudentDvdLate();
+
+        assertThrows(FinePaymentException.class, () -> library.payFine(fine.loanId(), null));
+    }
+
+    @Test
+    void returningAnItemFreesASlotUnderTheBorrowingLimit() {
+        library.registerMember(new Member("S1", "Ayşe", MemberType.STUDENT));
+        for (int index = 1; index <= 4; index++) {
+            library.addItem(new Dvd("D" + index, "Film " + index, ItemStatus.AVAILABLE, false));
+        }
+        library.borrow("D1", "S1", start);
+        library.borrow("D2", "S1", start);
+        library.borrow("D3", "S1", start);
+
+        library.returnItem("D1", "S1", start.plusDays(1));
+
+        assertTrue(library.borrow("D4", "S1", start.plusDays(1)).isActive());
+    }
 }

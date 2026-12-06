@@ -14,10 +14,10 @@ import com.library.model.enums.ItemStatus;
 import com.library.repository.BorrowRecordRepository;
 import com.library.repository.ItemRepository;
 import com.library.repository.MemberRepository;
+import com.library.validation.LibraryInput;
 
 import java.time.LocalDate;
 import java.time.DateTimeException;
-import java.util.Objects;
 import java.util.UUID;
 
 final class BorrowingService implements Borrowable {
@@ -26,9 +26,9 @@ final class BorrowingService implements Borrowable {
     private final BorrowRecordRepository loans;
 
     public BorrowingService(ItemRepository items, MemberRepository members, BorrowRecordRepository loans) {
-        this.items = Objects.requireNonNull(items, "items");
-        this.members = Objects.requireNonNull(members, "members");
-        this.loans = Objects.requireNonNull(loans, "loans");
+        this.items = LibraryInput.requirePresent(items, "items");
+        this.members = LibraryInput.requirePresent(members, "members");
+        this.loans = LibraryInput.requirePresent(loans, "loans");
     }
 
     @Override

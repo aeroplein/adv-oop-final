@@ -1,5 +1,6 @@
 package com.library.repository;
 
+import com.library.exception.InvalidLibraryInputException;
 import com.library.model.Book;
 import com.library.model.Dvd;
 import com.library.model.LibraryItem;
@@ -60,6 +61,6 @@ class InMemoryItemRepositoryTest {
 
     @Test
     void rejectsBlankSearchQueries() {
-        assertThrows(IllegalArgumentException.class, () -> catalog.search("   "));
+        assertThrows(InvalidLibraryInputException.class, () -> catalog.search("   "));
     }
 }

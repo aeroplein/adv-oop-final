@@ -13,10 +13,11 @@ import com.library.repository.ItemRepository;
 import com.library.repository.MemberRepository;
 
 import java.math.BigDecimal;
+import com.library.validation.LibraryInput;
+
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 public final class LibraryService {
@@ -31,11 +32,11 @@ public final class LibraryService {
         this.borrowing = new BorrowingService(items, members, loans);
         this.items = items;
         this.members = members;
-        this.fineService = Objects.requireNonNull(fineService, "fineService");
+        this.fineService = LibraryInput.requirePresent(fineService, "fineService");
     }
 
     public void addItem(LibraryItem item) {
-        if (item == null || item.id().isBlank() || item.status() != ItemStatus.AVAILABLE) {
+        if (item == null || item.id() == null || item.id().isBlank() || item.status() != ItemStatus.AVAILABLE) {
             throw new RegistrationException("A new item must have an ID and be available");
         }
         if (items.findById(item.id()).isPresent()) {

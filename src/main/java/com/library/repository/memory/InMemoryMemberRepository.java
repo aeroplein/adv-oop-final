@@ -2,6 +2,7 @@ package com.library.repository.memory;
 
 import com.library.model.Member;
 import com.library.repository.MemberRepository;
+import com.library.validation.LibraryInput;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -12,11 +13,12 @@ public final class InMemoryMemberRepository implements MemberRepository {
 
     @Override
     public Optional<Member> findById(String id) {
-        return Optional.ofNullable(members.get(id));
+        return Optional.ofNullable(members.get(LibraryInput.requireText(id, "member ID")));
     }
 
     @Override
     public void save(Member member) {
-        members.put(member.id(), member);
+        LibraryInput.requirePresent(member, "Member");
+        members.put(LibraryInput.requireText(member.id(), "member ID"), member);
     }
 }
