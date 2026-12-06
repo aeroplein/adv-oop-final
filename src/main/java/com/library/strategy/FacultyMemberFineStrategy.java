@@ -3,10 +3,10 @@ package com.library.strategy;
 import java.math.BigDecimal;
 import java.util.Objects;
 
-public final class RegularMemberFineStrategy implements FineStrategy {
+public final class FacultyMemberFineStrategy implements FineStrategy {
     private final BigDecimal dailyRate;
 
-    public RegularMemberFineStrategy(BigDecimal dailyRate) {
+    public FacultyMemberFineStrategy(BigDecimal dailyRate) {
         this.dailyRate = Objects.requireNonNull(dailyRate, "dailyRate");
         if (dailyRate.signum() < 0) {
             throw new IllegalArgumentException("Daily rate must be nonnegative");
