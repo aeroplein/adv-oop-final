@@ -1,10 +1,12 @@
 package com.library.model;
 
-import com.library.model.enums.BookStatus;
+import com.library.model.enums.ItemStatus;
+import com.library.model.enums.ItemType;
 
 import java.util.Objects;
 
-public record Book(String id, String title, String author, BookStatus status, boolean referenceOnly) {
+public record Book(String id, String title, String author, ItemStatus status, boolean referenceOnly)
+        implements LibraryItem {
     public Book {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(title, "title");
@@ -12,7 +14,13 @@ public record Book(String id, String title, String author, BookStatus status, bo
         Objects.requireNonNull(status, "status");
     }
 
-    public Book withStatus(BookStatus newStatus) {
+    @Override
+    public ItemType type() {
+        return ItemType.BOOK;
+    }
+
+    @Override
+    public Book withStatus(ItemStatus newStatus) {
         return new Book(id, title, author, newStatus, referenceOnly);
     }
 }
