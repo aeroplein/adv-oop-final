@@ -6,7 +6,7 @@ import com.library.validation.LibraryInput;
 
 public record Dvd(String id, String title, ItemStatus status, boolean referenceOnly) implements LibraryItem {
     public Dvd {
-        LibraryInput.requirePresent(id, "id");
+        id = LibraryInput.requirePresent(id, "id").strip();
         LibraryInput.requirePresent(title, "title");
         LibraryInput.requirePresent(status, "status");
     }

@@ -19,12 +19,17 @@ Domain model and service layer for library lending operations in Java, tested en
   - `payFine` requires the exact full fine amount and rejects duplicate payments.
 - **Error Handling**
   - Rejected operations and invalid inputs throw specific unchecked exceptions extending `LibraryException`.
+- **Identifiers & Notifications**
+  - Leading and trailing whitespace is removed from item, member, and loan IDs at registration or creation and on lookup. Case and internal spaces remain significant.
+  - Observer notifications are delivered after the lending or fine operation succeeds. A runtime exception from one observer does not undo that operation or prevent delivery to the other observers.
 
 ## Project Layout
 
 - `com.library.model`: `LibraryItem` (`Book`, `Dvd`, `Magazine`), `Member`, `BorrowRecord`, `Fine`, and domain enums
+- `com.library.factory`: `LibraryItemFactory` (`BookFactory`, `DvdFactory`, `MagazineFactory`) and `LibraryItemRequest`
 - `com.library.service`: `LibraryService`, `BorrowingService`, `FineService`
 - `com.library.strategy`: `FineStrategy` and patron-specific fine implementations
+- `com.library.observer`: `LibraryObserver`, `LibrarySubject`, `InMemoryLibraryObserver`, and domain events
 - `com.library.repository`: repository interfaces and in-memory implementations
 - `com.library.contract`: `Borrowable` and `Searchable` interfaces
 - `com.library.exception`: `LibraryException` base class and domain exceptions

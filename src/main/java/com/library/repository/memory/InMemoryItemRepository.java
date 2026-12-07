@@ -17,13 +17,13 @@ public final class InMemoryItemRepository implements ItemRepository, Searchable<
 
     @Override
     public Optional<LibraryItem> findById(String id) {
-        return Optional.ofNullable(items.get(LibraryInput.requireText(id, "item ID")));
+        return Optional.ofNullable(items.get(LibraryInput.requireText(id, "item ID").strip()));
     }
 
     @Override
     public void save(LibraryItem item) {
         LibraryInput.requirePresent(item, "Item");
-        items.put(LibraryInput.requireText(item.id(), "item ID"), item);
+        items.put(LibraryInput.requireText(item.id(), "item ID").strip(), item);
     }
 
     @Override

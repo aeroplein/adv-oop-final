@@ -6,7 +6,7 @@ import com.library.validation.LibraryInput;
 
 public record Magazine(String id, String title, ItemStatus status, boolean referenceOnly) implements LibraryItem {
     public Magazine {
-        LibraryInput.requirePresent(id, "id");
+        id = LibraryInput.requirePresent(id, "id").strip();
         LibraryInput.requirePresent(title, "title");
         LibraryInput.requirePresent(status, "status");
     }

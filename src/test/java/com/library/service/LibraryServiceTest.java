@@ -1,15 +1,19 @@
 package com.library.service;
 
 import com.library.exception.*;
+import com.library.factory.*;
 import com.library.model.*;
 import com.library.model.enums.ItemStatus;
 import com.library.model.enums.MemberType;
+import com.library.observer.*;
 import com.library.repository.memory.*;
 import com.library.strategy.*;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -242,5 +246,158 @@ class LibraryServiceTest {
         library.returnItem("D1", "S1", start.plusDays(1));
 
         assertTrue(library.borrow("D4", "S1", start.plusDays(1)).isActive());
+    }
+
+    @Test
+    void addsCatalogItemsThroughConcreteFactories() {
+        LibraryItem created = library.addItem(
+                new BookFactory(),
+                LibraryItemRequest.forBook("B1", "Effective Java", "Joshua Bloch", false));
+
+        assertEquals(created, items.findById("B1").orElseThrow());
+    }
+
+    @Test
+    void rejectsFactoryRegistrationWhenFactoryIsNull() {
+        var request = LibraryItemRequest.forMedia("D1", "Planet Earth", false);
+
+        assertThrows(InvalidLibraryInputException.class, () -> library.addItem(null, request));
+    }
+
+    @Test
+    void rejectsDuplicateFactoryCreatedItemWithoutReplacingOriginal() {
+        library.addItem(new DvdFactory(), LibraryItemRequest.forMedia("D1", "Planet Earth", false));
+
+        assertThrows(RegistrationException.class, () -> library.addItem(
+                new MagazineFactory(),
+                LibraryItemRequest.forMedia("D1", "Science Weekly", false)));
+        assertInstanceOf(Dvd.class, items.findById("D1").orElseThrow());
+    }
+
+    @Test
+    void notifiesRegisteredObserverAcrossBorrowLateReturnAndPayment() {
+        var observer = new InMemoryLibraryObserver();
+        library.addObserver(observer);
+        Fine fine = returnStudentDvdLate();
+        library.payFine(fine.loanId(), fine.amount());
+
+        List<LibraryEventType> types = observer.events().stream().map(LibraryEvent::type).toList();
+        assertEquals(List.of(
+                LibraryEventType.ITEM_BORROWED,
+                LibraryEventType.ITEM_RETURNED,
+                LibraryEventType.FINE_ISSUED,
+                LibraryEventType.FINE_PAID), types);
+    }
+
+    @Test
+    void removedObserverReceivesNoSubsequentEvents() {
+        var observer = new InMemoryLibraryObserver();
+        library.addObserver(observer);
+        registerStudentAndDvd();
+        library.borrow("D1", "S1", start);
+
+        library.removeObserver(observer);
+        library.returnItem("D1", "S1", start.plusDays(2));
+
+        assertEquals(1, observer.events().size());
+        assertEquals(LibraryEventType.ITEM_BORROWED, observer.events().getFirst().type());
+    }
+
+    @Test
+    void doesNotNotifyObserverWhenOperationFails() {
+        var observer = new InMemoryLibraryObserver();
+        library.addObserver(observer);
+        registerStudentAndDvd();
+
+        assertThrows(InvalidLoanDateException.class, () -> library.borrow("D1", "S1", null));
+        assertTrue(observer.events().isEmpty());
+    }
+
+    @Test
+    void rejectsNullObserverRegistration() {
+        assertThrows(InvalidLibraryInputException.class, () -> library.addObserver(null));
+    }
+
+    @Test
+    void rejectsDuplicateObserverRegistration() {
+        var observer = new InMemoryLibraryObserver();
+        library.addObserver(observer);
+
+        assertThrows(RegistrationException.class, () -> library.addObserver(observer));
+    }
+
+    @Test
+    void rejectsRemovingNullObserver() {
+        assertThrows(InvalidLibraryInputException.class, () -> library.removeObserver(null));
+    }
+
+    @Test
+    void rejectsRemovingUnregisteredObserver() {
+        assertThrows(InvalidLibraryInputException.class, () -> library.removeObserver(new InMemoryLibraryObserver()));
+    }
+
+    @Test
+    void returnNotificationSeesTheFineAlreadyRecorded() {
+        registerStudentAndDvd();
+        library.borrow("D1", "S1", start);
+        String loanId = loans.findActiveLoanId("D1", "S1").orElseThrow();
+        List<String> paymentErrors = new ArrayList<>();
+        library.addObserver(event -> {
+            if (event.type() == LibraryEventType.ITEM_RETURNED) {
+                FinePaymentException error = assertThrows(FinePaymentException.class,
+                        () -> library.payFine(loanId, BigDecimal.ONE));
+                paymentErrors.add(error.getMessage());
+            }
+        });
+
+        assertEquals(loanId, library.returnItem("D1", "S1", start.plusDays(9)).orElseThrow().loanId());
+        assertEquals(List.of("Payment must match the full fine amount: 5.00"), paymentErrors);
+    }
+
+    @Test
+    void failingReturnObserverDoesNotPreventFineOrLaterNotifications() {
+        var receiver = new InMemoryLibraryObserver();
+        library.addObserver(event -> {
+            if (event.type() == LibraryEventType.ITEM_RETURNED) {
+                throw new IllegalStateException("Test observer rejected the return notification");
+            }
+        });
+        library.addObserver(receiver);
+
+        Fine fine = returnStudentDvdLate();
+
+        assertEquals(ItemStatus.AVAILABLE, items.findById("D1").orElseThrow().status());
+        assertFalse(loans.findById(fine.loanId()).orElseThrow().isActive());
+        assertEquals(List.of(LibraryEventType.ITEM_BORROWED, LibraryEventType.ITEM_RETURNED,
+                LibraryEventType.FINE_ISSUED), receiver.events().stream().map(LibraryEvent::type).toList());
+        assertTrue(library.payFine(fine.loanId(), fine.amount()).paid());
+    }
+
+    @Test
+    void paddedIdentifiersResolveToTheSameRecordsAndNotifications() {
+        var observer = new InMemoryLibraryObserver();
+        library.addObserver(observer);
+        library.registerMember(new Member(" S1 ", "Ayşe", MemberType.STUDENT));
+        library.addItem(new Dvd(" D1 ", "Planet Earth", ItemStatus.AVAILABLE, false));
+
+        BorrowRecord loan = library.borrow("D1", " S1 ", start);
+        LibraryEvent borrowed = observer.events().getFirst();
+
+        assertEquals(loan.itemId(), items.findById(borrowed.targetId()).orElseThrow().id());
+        assertEquals(loan.memberId(), members.findById(borrowed.memberId()).orElseThrow().id());
+        assertEquals(1, loans.countActiveByMemberId(" S1 "));
+        assertEquals(List.of(borrowed), observer.eventsForMember(" S1 "));
+        Fine fine = library.returnItem(" D1 ", "S1", start.plusDays(9)).orElseThrow();
+        assertEquals("S1", fine.memberId());
+        assertTrue(library.payFine(" " + fine.loanId() + " ", fine.amount()).paid());
+    }
+
+    @Test
+    void treatsFactoryAndDirectItemIdsAsTheSameCatalogKey() {
+        library.addItem(new Dvd(" D1 ", "Original", ItemStatus.AVAILABLE, false));
+
+        assertThrows(RegistrationException.class, () -> library.addItem(
+                new DvdFactory(), LibraryItemRequest.forMedia("D1", "Duplicate", false)));
+        assertEquals("Original", items.findById(" D1 ").orElseThrow().title());
     }
 }

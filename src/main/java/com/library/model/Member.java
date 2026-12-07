@@ -5,7 +5,7 @@ import com.library.validation.LibraryInput;
 
 public record Member(String id, String name, MemberType type) {
     public Member {
-        LibraryInput.requirePresent(id, "id");
+        id = LibraryInput.requirePresent(id, "id").strip();
         LibraryInput.requirePresent(name, "name");
         LibraryInput.requirePresent(type, "type");
     }

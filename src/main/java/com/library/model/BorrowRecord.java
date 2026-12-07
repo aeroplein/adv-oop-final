@@ -9,8 +9,8 @@ import java.util.Optional;
 public record BorrowRecord(String itemId, String memberId, LocalDate borrowedOn, LocalDate dueOn,
                            Optional<LocalDate> returnedOn) {
     public BorrowRecord {
-        LibraryInput.requireText(itemId, "item ID");
-        LibraryInput.requireText(memberId, "member ID");
+        itemId = LibraryInput.requireText(itemId, "item ID").strip();
+        memberId = LibraryInput.requireText(memberId, "member ID").strip();
         if (borrowedOn == null || dueOn == null) {
             throw new InvalidLoanDateException("Borrowing date and due date are required");
         }

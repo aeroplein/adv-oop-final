@@ -7,7 +7,7 @@ import com.library.validation.LibraryInput;
 public record Book(String id, String title, String author, ItemStatus status, boolean referenceOnly)
         implements LibraryItem {
     public Book {
-        LibraryInput.requirePresent(id, "id");
+        id = LibraryInput.requirePresent(id, "id").strip();
         LibraryInput.requirePresent(title, "title");
         LibraryInput.requirePresent(author, "author");
         LibraryInput.requirePresent(status, "status");

@@ -13,12 +13,12 @@ public final class InMemoryMemberRepository implements MemberRepository {
 
     @Override
     public Optional<Member> findById(String id) {
-        return Optional.ofNullable(members.get(LibraryInput.requireText(id, "member ID")));
+        return Optional.ofNullable(members.get(LibraryInput.requireText(id, "member ID").strip()));
     }
 
     @Override
     public void save(Member member) {
         LibraryInput.requirePresent(member, "Member");
-        members.put(LibraryInput.requireText(member.id(), "member ID"), member);
+        members.put(LibraryInput.requireText(member.id(), "member ID").strip(), member);
     }
 }
