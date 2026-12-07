@@ -4,3 +4,11 @@
 /.vscode/
 /.github/modernize/
 /KONU_ANLATIMI.md
+/REPORT_DIAGRAMS/
+/rapor-yedek/
+*.doc
+*.docx
+*.drawio
+*.zip
+*.url
+*.html
